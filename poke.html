@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>随机抽扑克牌 · 带音频与字幕</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            background: linear-gradient(135deg, #0f4c3a 0%, #1a7a5e 100%);
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            padding: 24px 16px;
+            transition: background 0.4s ease;
+        }
+
+        h1 {
+            font-size: 25px;
+            margin: 0 0 6px;
+            font-weight: 600;
+            letter-spacing: 2px;
+        }
+
+        .subtitle-text {
+            font-size: 13px;
+            opacity: 0.75;
+            margin-bottom: 22px;
+            text-align: center;
+        }
+
+        .card-area {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            justify-content: center;
+            align-items: center;
+            min-height: 190px;
+            width: min(820px, 100%);
+            margin-bottom: 18px;
+            padding: 8px;
+        }
+
+        .card {
+            width: 112px;
+            height: 156px;
+            border-radius: 13px;
+            background: #fff;
+            position: relative;
+            box-shadow: 0 9px 22px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 9px 11px;
+            animation: cardIn 0.4s cubic-bezier(.2, .8, .3, 1.2) both;
+        }
+
+        @keyframes cardIn {
+            from {
+                transform: translateY(16px) rotateY(50deg);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateY(0) rotateY(0);
+                opacity: 1;
+            }
+        }
+
+        .card.red {
+            color: #d32029;
+        }
+
+        .card.black {
+            color: #1a1a1a;
+        }
+
+        .card.joker {
+            color: #7a4fc9;
+        }
+
+        .card .corner {
+            font-size: 19px;
+            font-weight: 700;
+            line-height: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1px;
+        }
+
+        .card .corner.bottom {
+            align-self: flex-end;
+            transform: rotate(180deg);
+        }
+
+        .card .corner span {
+            font-size: 16px;
+        }
+
+        .card .center {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 48px;
+            pointer-events: none;
+        }
+
+        .card.joker .center {
+            font-size: 42px;
+        }
+
+        .card.empty {
+            width: 170px;
+            height: 238px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 2px dashed rgba(255, 255, 255, 0.35);
+            box-shadow: none;
+            align-items: center;
+            justify-content: center;
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 14px;
+            letter-spacing: 1px;
+            display: flex;
+            animation: none;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 14px;
+        }
+
+        .btn {
+            padding: 11px 28px;
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 1px;
+            border: none;
+            border-radius: 999px;
+            background: #f5b731;
+            color: #23301f;
+            cursor: pointer;
+            box-shadow: 0 5px 16px rgba(245, 183, 49, 0.35);
+            transition: transform 0.15s, box-shadow 0.15s, background 0.2s;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 22px rgba(245, 183, 49, 0.5);
+        }
+
+        .btn:active:not(:disabled) {
+            transform: translateY(0) scale(0.97);
+        }
+
+        .btn:disabled {
+            background: #6b7d75;
+            color: #b8c5c0;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .btn.secondary {
+            background: rgba(255, 255, 255, 0.16);
+            color: #fff;
+            box-shadow: none;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+        }
+
+        .btn.secondary:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.26);
+        }
+
+        .count-select,
+        .theme-select {
+            padding: 10px 14px;
+            font-size: 14px;
+            font-weight: 600;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.14);
+            color: #fff;
+            cursor: pointer;
+            outline: none;
+        }
+
+        .count-select option,
+        .theme-select option {
+            color: #1a1a1a;
+            background: #fff;
+        }
+
+        .settings-bar {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-bottom: 10px;
+            background: rgba(0, 0, 0, 0.15);
+            padding: 8px 16px;
+            border-radius: 999px;
+        }
+
+        .settings-bar span {
+            font-size: 13px;
+            opacity: 0.8;
+        }
+
+        .stats {
+            display: flex;
+            gap: 22px;
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 4px;
+        }
+
+        .stats b {
+            color: #f5b731;
+            font-size: 17px;
+        }
+
+        .audio-panel {
+            width: min(680px, 100%);
+            background: rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 16px;
+            padding: 14px 18px;
+            margin-top: 16px;
+            display: none;
+        }
+
+        .audio-panel.visible {
+            display: block;
+        }
+
+        .audio-now {
+            font-size: 13px;
+            opacity: 0.85;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .audio-now b {
+            color: #f5b731;
+            font-size: 15px;
+        }
+
+        .audio-buttons {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .audio-buttons .btn {
+            padding: 8px 16px;
+            font-size: 13px;
+        }
+
+        .speed-select {
+            padding: 8px 12px;
+            font-size: 13px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.14);
+            color: #fff;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .speed-select option {
+            color: #1a1a1a;
+            background: #fff;
+        }
+
+        .progress-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 12px;
+            opacity: 0.75;
+        }
+
+        .progress-bar {
+            flex: 1;
+            height: 16px;
+            background: transparent;
+            cursor: pointer;
+            position: relative;
+            display: flex;
+            align-items: center;
+            touch-action: none;
+            transition: opacity 0.2s;
+        }
+
+        .progress-bar.disabled {
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 999px;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: #f5b731;
+            border-radius: 999px;
+            transition: width 0.1s linear;
+        }
+
+        .subtitle-area {
+            margin-top: 12px;
+        }
+
+        .subtitle-state {
+            display: block;
+            font-size: 12px;
+            opacity: 0.6;
+            line-height: 1.5;
+            word-break: break-all;
+            min-height: 18px;
+        }
+
+        .subtitle-box {
+            margin-top: 6px;
+            background: rgba(0, 0, 0, 0.55);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 16px;
+            line-height: 1.5;
+            white-space: pre-line;
+            text-align: center;
+            color: #fff;
+            min-height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .history-wrap {
+            margin-top: 18px;
+            width: min(600px, 100%);
+        }
+
+        .history-title {
+            font-size: 12px;
+            opacity: 0.7;
+            margin-bottom: 8px;
+            letter-spacing: 1px;
+        }
+
+        .history {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            min-height: 28px;
+        }
+
+        .chip {
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            border-radius: 8px;
+            padding: 3px 8px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .chip.red {
+            color: #ff8a8a;
+        }
+
+        .chip.joker {
+            color: #c9a8ff;
+        }
+
+        .hint {
+            margin-top: 18px;
+            font-size: 12px;
+            opacity: 0.5;
+            text-align: center;
+            line-height: 1.8;
+        }
+
+        .hint code {
+            background: rgba(255, 255, 255, 0.12);
+            padding: 1px 5px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>随机抽扑克牌 · 带音频与字幕</h1>
+    <div class="subtitle-text">54 张（含大小王）· 抽牌自动播放 · 支持暂停 / 快进退 / 倍速 / 字幕</div>
+
+    <div class="card-area" id="cardArea">
+        <div class="card empty">点击下方按钮开始抽牌</div>
+    </div>
+
+    <div class="controls">
+        <select class="count-select" id="countSelect">
+            <option value="1">一次抽 1 张</option>
+            <option value="2">一次抽 2 张</option>
+            <option value="3">一次抽 3 张</option>
+            <option value="5">一次抽 5 张</option>
+            <option value="10">一次抽 10 张</option>
+        </select>
+        <button class="btn" id="drawBtn">抽 牌</button>
+        <button class="btn secondary" id="prologueBtn">播放序幕</button>
+        <button class="btn secondary" id="epilogueBtn">播放尾声</button>
+        <button class="btn secondary" id="resetBtn">重新开始</button>
+    </div>
+
+    <div class="settings-bar">
+        <span>背景风格：</span>
+        <select class="theme-select" id="themeSelect">
+            <option value="default">经典绿</option>
+            <option value="dark">暗夜黑</option>
+            <option value="blue">深海蓝</option>
+            <option value="purple">神秘紫</option>
+            <option value="image/bg1.jpg">图片：bg1.jpg</option>
+            <option value="image/bg2.jpg">图片：bg2.jpg</option>
+            <option value="image/bg3.jpg">图片：bg3.jpg</option>
+            <option value="custom">浏览本地文件...</option>
+        </select>
+        <input type="file" id="bgUpload" accept="image/*" style="display: none;">
+    </div>
+
+    <div class="stats">
+        <span>已抽 <b id="drawnCount">0</b> 张</span>
+        <span>剩余 <b id="leftCount">54</b> 张</span>
+    </div>
+
+    <div class="audio-panel" id="audioPanel">
+        <div class="audio-now">
+            <span>正在播放：<b id="audioTitle">—</b></span>
+            <span id="timeDisplay">0:00 / 0:00</span>
+        </div>
+        <div class="audio-buttons">
+            <button class="btn secondary" id="playPauseBtn">▶ 播放</button>
+            <button class="btn secondary" id="rewindBtn">⏪ -5s</button>
+            <button class="btn secondary" id="forwardBtn">⏩ +5s</button>
+            <select class="speed-select" id="speedSelect">
+                <option value="0.5">0.5x</option>
+                <option value="0.75">0.75x</option>
+                <option value="1" selected>1x</option>
+                <option value="1.25">1.25x</option>
+                <option value="1.5">1.5x</option>
+                <option value="2">2x</option>
+            </select>
+            <button class="btn secondary" id="subtitleToggleBtn">字幕：开</button>
+        </div>
+
+        <div class="progress-wrap">
+            <span id="currentTimeText">0:00</span>
+            <div class="progress-bar" id="progressBar">
+                <div class="progress-track">
+                    <div class="progress-fill" id="progressFill"></div>
+                </div>
+            </div>
+            <span id="durationText">0:00</span>
+        </div>
+
+        <div class="subtitle-area">
+            <span class="subtitle-state" id="subtitleState"></span>
+            <div class="subtitle-box" id="subtitleBox">请抽牌开始</div>
+        </div>
+
+        <audio id="audioPlayer" preload="auto"></audio>
+    </div>
+
+    <div class="history-wrap">
+        <div class="history-title">已抽出的牌</div>
+        <div class="history" id="history"></div>
+    </div>
+
+    <script>
+        /* =========================================================
+           一、数据定义
+           ========================================================= */
+        const SUITS = [
+            { symbol: '♠', folder: 'Spade', color: 'black' },
+            { symbol: '♥', folder: 'Heart', color: 'red' },
+            { symbol: '♦', folder: 'Diamond', color: 'red' },
+            { symbol: '♣', folder: 'Club', color: 'black' }
+        ];
+        const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+
+        const JOKERS = [
+            { name: '大王', symbol: '🃏', color: 'joker' },
+            { name: '小王', symbol: '🃏', color: 'joker' }
+        ];
+
+        const PROLOGUE_CARD = {
+            display: '序幕', color: 'black',
+            audio: 'audio/Prologue/序幕.mp3',
+            subtitle: 'audio/Prologue/序幕.mp3.vtt'
+        };
+
+        const EPILOGUE_CARD = {
+            display: '尾声', color: 'black',
+            audio: 'audio/Epilogue/尾声.mp3',
+            subtitle: 'audio/Epilogue/尾声.mp3.vtt'
+        };
+
+        let deck = [];
+        let drawn = [];
+
+        /* =========================================================
+           二、DOM 引用
+           ========================================================= */
+        const cardArea = document.getElementById('cardArea');
+        const drawBtn = document.getElementById('drawBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const prologueBtn = document.getElementById('prologueBtn');
+        const epilogueBtn = document.getElementById('epilogueBtn');
+        const countSelect = document.getElementById('countSelect');
+        const drawnCountEl = document.getElementById('drawnCount');
+        const leftCountEl = document.getElementById('leftCount');
+        const historyBox = document.getElementById('history');
+
+        const audioPanel = document.getElementById('audioPanel');
+        const audioPlayer = document.getElementById('audioPlayer');
+        const audioTitle = document.getElementById('audioTitle');
+        const playPauseBtn = document.getElementById('playPauseBtn');
+        const rewindBtn = document.getElementById('rewindBtn');
+        const forwardBtn = document.getElementById('forwardBtn');
+        const speedSelect = document.getElementById('speedSelect');
+        const subtitleToggleBtn = document.getElementById('subtitleToggleBtn');
+        const progressBar = document.getElementById('progressBar');
+        const progressFill = document.getElementById('progressFill');
+        const currentTimeText = document.getElementById('currentTimeText');
+        const durationText = document.getElementById('durationText');
+        const timeDisplay = document.getElementById('timeDisplay');
+
+        const subtitleState = document.getElementById('subtitleState');
+        const subtitleBox = document.getElementById('subtitleBox');
+
+        const themeSelect = document.getElementById('themeSelect');
+        const bgUpload = document.getElementById('bgUpload');
+
+        /* =========================================================
+           三、生成牌堆
+           ========================================================= */
+        function createDeck() {
+            deck = [];
+            for (const suit of SUITS) {
+                RANKS.forEach((rank, idx) => {
+                    const play = idx + 1;
+                    const fileName = `玩法${play}.mp3`;
+                    const dir = `audio/${suit.folder}`;
+                    deck.push({
+                        rank, suit: suit.symbol, color: suit.color, folder: suit.folder, play,
+                        audio: `${dir}/${fileName}`,
+                        subtitle: `${dir}/${fileName}.vtt`
+                    });
+                });
+            }
+            for (const j of JOKERS) {
+                const dir = `audio/Joker`;
+                const fileName = `${j.name}.mp3`;
+                deck.push({
+                    rank: j.name, suit: j.symbol, color: j.color, isJoker: true, display: j.name, dir,
+                    audio: `${dir}/${fileName}`,
+                    subtitle: `${dir}/${fileName}.vtt`
+                });
+            }
+            shuffle(deck);
+        }
+
+        function shuffle(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+        }
+
+        /* =========================================================
+           四、抽牌与播放入口
+           ========================================================= */
+        function drawCards() {
+            const want = parseInt(countSelect.value, 10);
+            const actual = Math.min(want, deck.length);
+            if (actual === 0) return;
+
+            const newCards = [];
+            for (let i = 0; i < actual; i++) {
+                const card = deck.pop();
+                drawn.push(card);
+                newCards.push(card);
+            }
+
+            renderCards(newCards);
+            renderStats();
+            renderHistory();
+            updateButtons();
+            playCardMedia(newCards[newCards.length - 1]);
+        }
+
+        function playPrologue() { playCardMedia(PROLOGUE_CARD); }
+        function playEpilogue() { playCardMedia(EPILOGUE_CARD); }
+
+        /* =========================================================
+           五、渲染逻辑
+           ========================================================= */
+        function renderCards(newCards) {
+            cardArea.innerHTML = '';
+            newCards.forEach((card, idx) => {
+                const el = document.createElement('div');
+                el.className = `card ${card.color}`;
+                el.style.animationDelay = (idx * 0.07) + 's';
+
+                if (card.isJoker) {
+                    el.innerHTML = `
+          <div class="corner">${card.display}<span>🃏</span></div>
+          <div class="center">🃏</div>
+          <div class="corner bottom">${card.display}<span>🃏</span></div>
+        `;
+                } else {
+                    el.innerHTML = `
+          <div class="corner">${card.rank}<span>${card.suit}</span></div>
+          <div class="center">${card.suit}</div>
+          <div class="corner bottom">${card.rank}<span>${card.suit}</span></div>
+        `;
+                }
+                cardArea.appendChild(el);
+            });
+        }
+
+        function renderEmptyTip() {
+            cardArea.innerHTML = `<div class="card empty">点击下方按钮开始抽牌</div>`;
+        }
+
+        function renderStats() {
+            drawnCountEl.textContent = drawn.length;
+            leftCountEl.textContent = deck.length;
+        }
+
+        function renderHistory() {
+            historyBox.innerHTML = drawn.map(c => {
+                const label = c.isJoker ? c.display : `${c.rank}${c.suit}`;
+                return `<span class="chip ${c.color}">${label}</span>`;
+            }).join('');
+        }
+
+        function updateButtons() {
+            if (deck.length === 0) {
+                drawBtn.disabled = true;
+                drawBtn.textContent = '牌已抽完';
+            } else {
+                drawBtn.disabled = false;
+                drawBtn.textContent = '抽 牌';
+            }
+        }
+
+        /* =========================================================
+           六、音频 + 字幕核心控制
+           ========================================================= */
+        let subtitlesEnabled = true;
+        let currentCues = [];
+        let subtitleReqId = 0;
+        let isDragging = false;
+        let dragRatio = 0;
+        let audioObjectUrl = null;
+        let audioLoadId = 0;
+        let audioFetchController = null;
+
+        async function playCardMedia(card) {
+            if (!card) return;
+
+            const title = card.display || `${card.rank}${card.suit}`;
+            const loadId = ++audioLoadId;
+            audioPanel.classList.add('visible');
+            audioTitle.textContent = title;
+
+            // 取消上一次尚未完成的音频下载，避免连续抽牌时新旧音频互相覆盖
+            if (audioFetchController) audioFetchController.abort();
+            const fetchController = new AbortController();
+            audioFetchController = fetchController;
+
+            // 重置拖拽和播放状态
+            isDragging = false;
+            progressBar.classList.add('disabled');
+            detachAudioSource();
+            updateProgressUI();
+            loadSubtitle(card);
+
+            try {
+                // 先完整下载音频，再交给媒体元素。Blob URL 支持随机访问，
+                // 因此不需要依赖本地服务器是否正确处理 HTTP Range 请求。
+                const response = await fetch(card.audio, {
+                    cache: 'no-store',
+                    signal: fetchController.signal
+                });
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                const audioBuffer = await response.arrayBuffer();
+                if (loadId !== audioLoadId) return;
+
+                const contentType = (response.headers.get('content-type') || '')
+                    .split(';')[0]
+                    .trim();
+                const blobType = contentType.startsWith('audio/') ? contentType : 'audio/mpeg';
+                const objectUrl = URL.createObjectURL(new Blob([audioBuffer], { type: blobType }));
+                const metadataReady = waitForAudioMetadata();
+
+                audioPlayer.src = objectUrl;
+                audioPlayer.load();
+                audioObjectUrl = objectUrl;
+
+                await metadataReady;
+                if (loadId !== audioLoadId) return;
+
+                audioPlayer.playbackRate = parseFloat(speedSelect.value);
+                updateProgressUI();
+
+                const playPromise = audioPlayer.play();
+                if (playPromise !== undefined) {
+                    playPromise.catch(() => updatePlayPauseBtn());
+                }
+                updatePlayPauseBtn();
+            } catch (err) {
+                if (err.name === 'AbortError' || loadId !== audioLoadId) return;
+                audioTitle.textContent = '音频加载失败或未找到';
+                subtitleBox.textContent = '未检测到字幕';
+                progressBar.classList.add('disabled');
+            } finally {
+                if (audioFetchController === fetchController) {
+                    audioFetchController = null;
+                }
+            }
+        }
+
+        function detachAudioSource() {
+            audioPlayer.pause();
+            audioPlayer.removeAttribute('src');
+            audioPlayer.load();
+
+            if (audioObjectUrl) {
+                URL.revokeObjectURL(audioObjectUrl);
+                audioObjectUrl = null;
+            }
+        }
+
+        function waitForAudioMetadata() {
+            return new Promise((resolve, reject) => {
+                const timeoutId = window.setTimeout(() => {
+                    cleanup();
+                    reject(new Error('音频元数据加载超时'));
+                }, 15000);
+
+                function cleanup() {
+                    window.clearTimeout(timeoutId);
+                    audioPlayer.removeEventListener('loadedmetadata', onLoaded);
+                    audioPlayer.removeEventListener('error', onError);
+                }
+
+                function onLoaded() {
+                    cleanup();
+                    resolve();
+                }
+
+                function onError() {
+                    cleanup();
+                    reject(new Error('音频无法解码'));
+                }
+
+                audioPlayer.addEventListener('loadedmetadata', onLoaded);
+                audioPlayer.addEventListener('error', onError);
+            });
+        }
+
+        /* ---------- 字幕加载与解析 ---------- */
+        function parseTimestamp(str) {
+            const m = str.trim().match(/^(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{3})$/);
+            if (!m) return null;
+            const h = m[1] ? parseInt(m[1], 10) : 0;
+            const mi = parseInt(m[2], 10);
+            const s = parseInt(m[3], 10);
+            const ms = parseInt(m[4], 10);
+            return h * 3600 + mi * 60 + s + ms / 1000;
+        }
+
+        function parseVTT(text) {
+            const cues = [];
+            const blocks = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').split(/\n{2,}/);
+            for (const block of blocks) {
+                const lines = block.split('\n').filter(l => l.trim() !== '');
+                if (!lines.length) continue;
+                if (/^WEBVTT/i.test(lines[0].trim())) continue;
+                const timeIdx = lines.findIndex(l => l.includes('-->'));
+                if (timeIdx === -1) continue;
+                const [startStr, endStr] = lines[timeIdx].split('-->').map(s => s.trim().split(/\s+/)[0]);
+                const start = parseTimestamp(startStr);
+                const end = parseTimestamp(endStr);
+                if (start === null || end === null || end <= start) continue;
+                const content = lines.slice(timeIdx + 1).join('\n').trim();
+                if (content) cues.push({ start, end, text: content });
+            }
+            return cues;
+        }
+
+        async function loadSubtitle(card) {
+            const reqId = ++subtitleReqId;
+            currentCues = [];
+            subtitleState.textContent = '字幕加载中…';
+            subtitleBox.textContent = '…';
+
+            try {
+                const res = await fetch(card.subtitle, { cache: 'no-store' });
+                if (reqId !== subtitleReqId) return;
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const text = await res.text();
+                if (reqId !== subtitleReqId) return;
+
+                currentCues = parseVTT(text);
+
+                if (currentCues.length === 0) {
+                    subtitleState.textContent = `文件为空：${card.subtitle}`;
+                    subtitleBox.textContent = '未检测到字幕';
+                } else {
+                    subtitleState.textContent = '';
+                    subtitleBox.innerHTML = '&nbsp;';
+                }
+            } catch (err) {
+                if (reqId !== subtitleReqId) return;
+                if (location.protocol === 'file:') {
+                    subtitleState.textContent = '提示：file:// 下无法读取本地字幕，需用本地服务器';
+                } else {
+                    subtitleState.textContent = `未找到文件：${card.subtitle}`;
+                }
+                currentCues = [];
+                subtitleBox.textContent = '未检测到字幕';
+            }
+        }
+
+        function updateSubtitle() {
+            if (!subtitlesEnabled) {
+                subtitleBox.textContent = '字幕已关闭';
+                return;
+            }
+            if (!currentCues.length) return;
+
+            const t = audioPlayer.currentTime;
+            const cue = currentCues.find(c => t >= c.start && t < c.end);
+
+            if (cue) {
+                subtitleBox.textContent = cue.text;
+            } else {
+                subtitleBox.innerHTML = '&nbsp;';
+            }
+        }
+
+        let subtitleRafId = null;
+        function startSubtitleLoop() {
+            if (subtitleRafId) return;
+            const loop = () => {
+                updateSubtitle();
+                subtitleRafId = requestAnimationFrame(loop);
+            };
+            subtitleRafId = requestAnimationFrame(loop);
+        }
+        function stopSubtitleLoop() {
+            if (subtitleRafId) {
+                cancelAnimationFrame(subtitleRafId);
+                subtitleRafId = null;
+            }
+        }
+
+        /* ---------- 播放控制 ---------- */
+        function togglePlayPause() {
+            if (audioPlayer.paused) audioPlayer.play();
+            else audioPlayer.pause();
+            updatePlayPauseBtn();
+        }
+
+        function updatePlayPauseBtn() {
+            playPauseBtn.textContent = audioPlayer.paused ? '▶ 播放' : '⏸ 暂停';
+        }
+
+        // 所有跳转统一走这里，避免在未加载完成时直接设置 currentTime
+        function seekAudioTo(targetTime) {
+            const duration = audioPlayer.duration;
+            if (!Number.isFinite(duration) || duration <= 0 || audioPlayer.readyState === 0) {
+                return false;
+            }
+
+            const target = Math.max(0, Math.min(targetTime, duration));
+            if (!Number.isFinite(target)) return false;
+            if (Math.abs(target - audioPlayer.currentTime) < 0.05) return true;
+
+            try {
+                audioPlayer.currentTime = target;
+                return true;
+            } catch (err) {
+                return false;
+            }
+        }
+
+        function seekBy(seconds) {
+            if (!Number.isFinite(audioPlayer.duration) || audioPlayer.duration <= 0) return;
+            let target = audioPlayer.currentTime + seconds;
+            target = Math.max(0, Math.min(target, audioPlayer.duration));
+
+            if (Math.abs(target - audioPlayer.currentTime) < 0.1) return;
+            seekAudioTo(target);
+        }
+
+        function formatTime(sec) {
+            if (!isFinite(sec)) return '0:00';
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        // 统一更新 UI 和加载状态
+        function updateProgressUI() {
+            const cur = audioPlayer.currentTime;
+            const dur = audioPlayer.duration;
+
+            if (isFinite(dur) && dur > 0) {
+                progressBar.classList.remove('disabled');
+                progressFill.style.width = (cur / dur) * 100 + '%';
+                currentTimeText.textContent = formatTime(cur);
+                durationText.textContent = formatTime(dur);
+                timeDisplay.textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
+            } else {
+                progressBar.classList.add('disabled');
+                progressFill.style.width = '0%';
+                currentTimeText.textContent = formatTime(cur);
+                durationText.textContent = '0:00';
+                timeDisplay.textContent = `${formatTime(cur)} / 加载中...`;
+            }
+        }
+
+        /* =========================================================
+           七、进度条拖拽功能（兼容 HTTP 异步加载）
+           ========================================================= */
+        function handleDragMove(clientX) {
+            if (!isFinite(audioPlayer.duration)) return;
+            const rect = progressBar.getBoundingClientRect();
+            let ratio = (clientX - rect.left) / rect.width;
+            ratio = Math.max(0, Math.min(1, ratio));
+            dragRatio = ratio;
+
+            progressFill.style.width = (ratio * 100) + '%';
+            const previewTime = ratio * audioPlayer.duration;
+            currentTimeText.textContent = formatTime(previewTime);
+            timeDisplay.textContent = `${formatTime(previewTime)} / ${formatTime(audioPlayer.duration)}`;
+        }
+
+        progressBar.addEventListener('mousedown', (e) => {
+            if (!isFinite(audioPlayer.duration) || audioPlayer.duration <= 0) return;
+            isDragging = true;
+            handleDragMove(e.clientX);
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', onMouseUp);
+        });
+
+        function onMouseMove(e) {
+            if (isDragging) handleDragMove(e.clientX);
+        }
+
+        function onMouseUp() {
+            if (!isDragging) return;
+            isDragging = false;
+            document.removeEventListener('mousemove', onMouseMove);
+            document.removeEventListener('mouseup', onMouseUp);
+
+            if (isFinite(audioPlayer.duration) && audioPlayer.duration > 0) {
+                seekAudioTo(dragRatio * audioPlayer.duration);
+                updateSubtitle();
+            }
+        }
+
+        progressBar.addEventListener('touchstart', (e) => {
+            if (!isFinite(audioPlayer.duration) || audioPlayer.duration <= 0) return;
+            isDragging = true;
+            handleDragMove(e.touches[0].clientX);
+            document.addEventListener('touchmove', onTouchMove, { passive: false });
+            document.addEventListener('touchend', onTouchEnd);
+        }, { passive: false });
+
+        function onTouchMove(e) {
+            if (!isDragging) return;
+            e.preventDefault();
+            handleDragMove(e.touches[0].clientX);
+        }
+
+        function onTouchEnd() {
+            if (!isDragging) return;
+            isDragging = false;
+            document.removeEventListener('touchmove', onTouchMove);
+            document.removeEventListener('touchend', onTouchEnd);
+
+            if (isFinite(audioPlayer.duration) && audioPlayer.duration > 0) {
+                seekAudioTo(dragRatio * audioPlayer.duration);
+                updateSubtitle();
+            }
+        }
+
+        /* =========================================================
+           八、背景切换功能
+           ========================================================= */
+        const THEMES = {
+            default: 'linear-gradient(135deg, #0f4c3a 0%, #1a7a5e 100%)',
+            dark: 'linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%)',
+            blue: 'linear-gradient(135deg, #0d2b45 0%, #245b85 100%)',
+            purple: 'linear-gradient(135deg, #2e1a47 0%, #552e7a 100%)'
+        };
+
+        themeSelect.addEventListener('change', (e) => {
+            const val = e.target.value;
+            if (val === 'custom') {
+                bgUpload.click();
+            } else if (val.startsWith('image/')) {
+                document.body.style.background = `url('${val}')`;
+                document.body.style.backgroundSize = 'cover';
+                document.body.style.backgroundPosition = 'center';
+                document.body.style.backgroundAttachment = 'fixed';
+            } else {
+                document.body.style.backgroundImage = 'none';
+                document.body.style.background = THEMES[val];
+            }
+        });
+
+        bgUpload.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const url = URL.createObjectURL(file);
+            document.body.style.background = `url(${url})`;
+            document.body.style.backgroundSize = 'cover';
+            document.body.style.backgroundPosition = 'center';
+            document.body.style.backgroundAttachment = 'fixed';
+        });
+
+        /* =========================================================
+           九、事件绑定
+           ========================================================= */
+        drawBtn.addEventListener('click', drawCards);
+        prologueBtn.addEventListener('click', playPrologue);
+        epilogueBtn.addEventListener('click', playEpilogue);
+        resetBtn.addEventListener('click', resetGame);
+
+        playPauseBtn.addEventListener('click', togglePlayPause);
+        rewindBtn.addEventListener('click', () => seekBy(-5));
+        forwardBtn.addEventListener('click', () => seekBy(5));
+
+        speedSelect.addEventListener('change', () => {
+            audioPlayer.playbackRate = parseFloat(speedSelect.value);
+        });
+
+        subtitleToggleBtn.addEventListener('click', () => {
+            subtitlesEnabled = !subtitlesEnabled;
+            subtitleToggleBtn.textContent = subtitlesEnabled ? '字幕：开' : '字幕：关';
+            updateSubtitle();
+        });
+
+        audioPlayer.addEventListener('play', () => {
+            updatePlayPauseBtn();
+            startSubtitleLoop();
+        });
+        audioPlayer.addEventListener('pause', () => {
+            updatePlayPauseBtn();
+            stopSubtitleLoop();
+            updateSubtitle();
+        });
+        audioPlayer.addEventListener('ended', () => {
+            stopSubtitleLoop();
+            updatePlayPauseBtn();
+            updateSubtitle();
+        });
+        audioPlayer.addEventListener('seeked', updateSubtitle);
+        audioPlayer.addEventListener('durationchange', updateProgressUI); // 监听时长加载事件
+
+        audioPlayer.addEventListener('timeupdate', () => {
+            if (!isDragging) updateProgressUI();
+        });
+
+        audioPlayer.addEventListener('loadedmetadata', () => {
+            updateProgressUI();
+            audioPlayer.playbackRate = parseFloat(speedSelect.value);
+        });
+
+        audioPlayer.addEventListener('error', () => {
+            if (audioPlayer.currentSrc) {
+                audioTitle.textContent = '音频加载失败或未找到';
+                subtitleBox.textContent = '未检测到字幕';
+                progressBar.classList.add('disabled');
+            }
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if ((e.code === 'Space' || e.code === 'Enter') && !drawBtn.disabled) {
+                if (e.target === countSelect || e.target === speedSelect || e.target === themeSelect) return;
+                e.preventDefault();
+                drawCards();
+                return;
+            }
+            if (e.code === 'ArrowLeft' && audioPanel.classList.contains('visible')) {
+                e.preventDefault();
+                seekBy(-5);
+            }
+            if (e.code === 'ArrowRight' && audioPanel.classList.contains('visible')) {
+                e.preventDefault();
+                seekBy(5);
+            }
+        });
+
+        /* =========================================================
+           十、重置
+           ========================================================= */
+        function resetGame() {
+            audioLoadId++;
+            if (audioFetchController) {
+                audioFetchController.abort();
+                audioFetchController = null;
+            }
+
+            createDeck();
+            drawn = [];
+            renderEmptyTip();
+            renderStats();
+            renderHistory();
+            updateButtons();
+
+            subtitleReqId++;
+            currentCues = [];
+
+            detachAudioSource();
+
+            audioPanel.classList.remove('visible');
+            audioTitle.textContent = '—';
+            progressFill.style.width = '0%';
+            currentTimeText.textContent = '0:00';
+            durationText.textContent = '0:00';
+            timeDisplay.textContent = '0:00 / 0:00';
+            progressBar.classList.remove('disabled');
+
+            subtitleState.textContent = '';
+            subtitleBox.textContent = '请抽牌开始';
+
+            stopSubtitleLoop();
+            updatePlayPauseBtn();
+        }
+
+        /* =========================================================
+           十一、初始化
+           ========================================================= */
+        createDeck();
+        renderStats();
+        updateButtons();
+        updatePlayPauseBtn();
+    </script>
+
+</body>
+
+</html>
